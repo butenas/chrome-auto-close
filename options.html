@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto Close Suspended Tabs - Options</title>
+  <style>
+    :root {
+      --blue: #3b9cff;
+      --purple: #7c5cff;
+      --pink: #ff5e9e;
+      --orange: #ffa35c;
+      --brand: linear-gradient(135deg, var(--blue) 0%, var(--purple) 35%, var(--pink) 68%, var(--orange) 100%);
+      --bg: #f5f6fb;
+      --card: #ffffff;
+      --text: #1d1f2a;
+      --muted: #6b7080;
+      --line: #e6e8f0;
+      --track-off: #cfd3de;
+      --focus: rgba(124, 92, 255, 0.25);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI",
+              system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14151c;
+        --card: #1d1f29;
+        --text: #f1f2f7;
+        --muted: #9aa0b4;
+        --line: #2c2f3c;
+        --track-off: #3a3e4e;
+        --focus: rgba(124, 92, 255, 0.4);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px;
+      background:
+        radial-gradient(900px 400px at 0% -10%, rgba(59, 156, 255, 0.14), transparent 60%),
+        radial-gradient(800px 400px at 100% 0%, rgba(255, 94, 158, 0.12), transparent 60%),
+        var(--bg);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(20, 21, 40, 0.08), 0 2px 6px rgba(20, 21, 40, 0.04);
+      overflow: hidden;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 24px 24px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(124, 92, 255, 0.3);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      background: var(--brand);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+    }
+
+    .setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .setting:last-of-type { border-bottom: none; }
+
+    .setting .name {
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .setting .desc {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Toggle switch */
+    .switch {
+      position: relative;
+      flex: none;
+      display: inline-block;
+      width: 44px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--track-off);
+      transition: background 0.2s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--brand);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .switch input:focus-visible + .slider {
+      box-shadow: 0 0 0 4px var(--focus);
+    }
+
+    /* Number input with unit */
+    .hours {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+      color: var(--muted);
+    }
+
+    .hours input {
+      width: 84px;
+      padding: 8px 10px;
+      font: inherit;
+      font-weight: 600;
+      color: var(--text);
+      text-align: right;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hours input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 4px var(--focus);
+    }
+
+    /* Remove number spinners for a cleaner look */
+    .hours input::-webkit-inner-spin-button,
+    .hours input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .hours input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    #status {
+      font-weight: 600;
+      color: #1f9d55;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    #status.visible { opacity: 1; }
+    #status.error { color: #e0245e; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="brand">
+      <img src="icons/icon48.png" alt="">
+      <div>
+        <h1>Auto Close Suspended Tabs</h1>
+        <p>Close the tabs you forgot about.</p>
+      </div>
+    </header>
+
+    <section class="setting">
+      <div>
+        <div class="name">Enable automatic closing</div>
+        <div class="desc">Turn off to pause closing without uninstalling.</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="enabled">
+        <span class="slider"></span>
+      </label>
+    </section>
+
+    <section class="setting">
+      <div>
+        <div class="name">Close after</div>
+        <div class="desc">Suspended tabs are closed after this long. Closing is permanent.</div>
+      </div>
+      <div class="hours">
+        <input type="number" id="hours" min="0.01" step="any" value="24">
+        <span>hours</span>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div>
+        <div class="name">Never close pinned tabs</div>
+        <div class="desc">Pinned tabs are always kept, even when suspended.</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="skipPinned">
+        <span class="slider"></span>
+      </label>
+    </section>
+
+    <footer>
+      <span>Changes save automatically.</span>
+      <span id="status" role="status"></span>
+    </footer>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

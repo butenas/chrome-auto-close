@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Auto Close Suspended Tabs",
+  "version": "1.0.0",
+  "description": "Automatically closes tabs that Chrome has suspended (discarded) for longer than a set amount of time.",
+  "permissions": ["alarms", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Auto Close Suspended Tabs",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  }
+}

@@ -1,0 +1,114 @@
+AUTO CLOSE SUSPENDED TABS - HOW TO RUN AND TEST
+=================================================
+
+WHAT THIS IS
+------------
+A Chrome extension. Chrome "suspends" (discards) background tabs to save
+memory. This extension closes those suspended tabs automatically after a set
+amount of time (default 24 hours). Tabs are closed without confirmation.
+
+
+PART 1: INSTALL THE EXTENSION (LOAD UNPACKED)
+---------------------------------------------
+1. Open Chrome and go to:  chrome://extensions
+2. Turn on "Developer mode" (toggle in the top-right corner).
+3. Click "Load unpacked".
+4. Select this folder:  /Users/ignas.butenas/code/chrome-auto-close
+5. The extension "Auto Close Suspended Tabs" appears in the list.
+
+After any code change:
+- Go to chrome://extensions and click the reload icon on the extension card.
+- Then reload any test tabs.
+
+To open the settings:
+- Click the extension's entry in chrome://extensions and choose "Extension
+  options", or right-click the toolbar icon and choose "Options".
+
+
+PART 2: SETTINGS
+----------------
+- Enable automatic closing   on by default. Turn off to pause closing.
+- Close tabs suspended for   hours before closing. Default 24.
+                              Decimals are allowed. 0.01 hours = 36 seconds.
+- Never close pinned tabs    on by default.
+
+Changes save automatically when you change a field.
+
+
+PART 3: TEST IT (QUICK, ABOUT 2 MINUTES)
+----------------------------------------
+Do not test with 24 hours. Use a short threshold first.
+
+1. Open the extension options and set "hours" to 0.01.
+2. Open 4 or 5 regular tabs (for example example.com, wikipedia.org, a news
+   site). Do not pin them yet.
+3. Make sure the tab you want to discard is NOT the active tab. Click on a
+   different tab first.
+4. Open a new tab and go to:  chrome://discards
+5. Find one of your test tabs in the list and click "Urgent discard" next to it.
+   The tab is now suspended (discarded).
+6. Wait at least 36 seconds.
+7. Trigger a sweep right away by changing a setting in the options page, for
+   example toggling "Never close pinned tabs" off and on again. The extension
+   runs a check whenever a setting changes.
+   If you do not change a setting, the periodic check runs every 5 minutes,
+   so closing can take up to 5 minutes.
+8. The discarded test tab should close. Its tab is gone from the tab bar.
+
+
+PART 4: CHECK THE SAFETY RULES
+------------------------------
+Run these checks in the same session as Part 3.
+
+A) Reactivated tab survives
+   - Discard a tab (Part 3, steps 3-5).
+   - Click that tab to bring it back before the threshold passes.
+   - It is no longer discarded, so it must NOT close.
+
+B) Pinned tab survives
+   - Pin a tab (right-click the tab > Pin).
+   - Discard it in chrome://discards.
+   - Wait past the threshold and trigger a sweep (Part 3, step 7).
+   - It must NOT close while "Never close pinned tabs" is on.
+   - Turn that setting off, trigger a sweep, and it should close.
+
+C) Disabled extension does nothing
+   - Turn off "Enable automatic closing".
+   - Discard a tab and wait past the threshold.
+   - It must NOT close. Turn the setting back on afterward.
+
+
+PART 5: RESTORE NORMAL SETTINGS
+-------------------------------
+When testing is done:
+- Set "hours" back to 24.
+- Turn "Enable automatic closing" on if it is off.
+- Turn "Never close pinned tabs" on if you want the default behavior.
+
+
+PART 6: TROUBLESHOOTING
+-----------------------
+Tab did not close:
+- Was the tab still discarded? Check chrome://discards. Clicking a tab wakes
+  it up, which cancels the timer.
+- Did you wait at least the threshold time (36 seconds for 0.01)?
+- Trigger a sweep by changing a setting, or wait up to 5 minutes.
+- Is the tab pinned while "Never close pinned tabs" is on?
+- Is "Enable automatic closing" on?
+
+Extension errors:
+- Go to chrome://extensions, find the extension, and click "Errors" (if shown).
+- Or click "service worker" on the extension card to open its console and read
+  the log messages starting with [auto-close].
+
+Changes do not take effect:
+- Reload the extension in chrome://extensions after editing the code.
+
+
+NOTES
+-----
+- Closing is not instant. It happens at the next sweep, which runs every
+  5 minutes and whenever a setting changes.
+- Closing is permanent. There is no undo and no confirmation prompt.
+- Timer records are cleared when Chrome restarts, because tab IDs change
+  between sessions. Restored discarded tabs start their timer again.
