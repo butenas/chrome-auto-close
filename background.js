@@ -1,8 +1,11 @@
-// Auto Close Suspended Tabs - background service worker (MV3).
+// Auto Close Tabs - background service worker (MV3).
 //
-// "Suspended" tabs are tabs Chrome has discarded to save memory
-// (tab.discarded === true). We record when each tab became discarded and
-// close it once it has stayed discarded longer than the configured threshold.
+// Two modes:
+//  - "inactive" (default, like Arc): close any tab that has not been active
+//    for longer than the threshold, based on Chrome's tab.lastAccessed.
+//  - "suspended": close tabs Chrome has discarded (tab.discarded === true)
+//    once they have stayed discarded longer than the threshold. We record when
+//    each tab became discarded.
 //
 // The service worker can be terminated at any time, so all state lives in
 // chrome.storage and every operation re-reads it.
@@ -15,6 +18,7 @@ const DEFAULT_SETTINGS = {
   enabled: true,
   hours: 24,
   skipPinned: true,
+  mode: 'inactive', // 'inactive' | 'suspended'
 };
 
 // ---------------------------------------------------------------------------
@@ -28,6 +32,7 @@ async function getSettings() {
     enabled: Boolean(stored.enabled),
     hours: Number.isFinite(hours) && hours > 0 ? hours : DEFAULT_SETTINGS.hours,
     skipPinned: Boolean(stored.skipPinned),
+    mode: stored.mode === 'suspended' ? 'suspended' : 'inactive',
   };
 }
 
@@ -60,6 +65,59 @@ function tabExists(tabId) {
   );
 }
 
+// chrome.tabGroups.TAB_GROUP_ID_NONE, hardcoded to avoid needing the
+// tabGroups permission. Tabs in a group have groupId !== -1.
+const TAB_GROUP_ID_NONE = -1;
+
+function isGrouped(tab) {
+  return typeof tab.groupId === 'number' && tab.groupId !== TAB_GROUP_ID_NONE;
+}
+
+/**
+ * Pinned tabs and tabs in a tab group are kept when "Never close pinned tabs,
+ * tabs in groups" is on. Applies in both modes.
+ */
+function isProtected(tab, settings) {
+  return settings.skipPinned && (Boolean(tab.pinned) || isGrouped(tab));
+}
+
+/**
+ * Inactive mode: close tabs that haven't been active for longer than the
+ * threshold. Chrome tracks tab.lastAccessed itself, so no state is needed.
+ */
+function isInactiveCandidate(tab, settings, now, thresholdMs) {
+  if (tab.active) return false; // visible in some window
+  if (tab.audible) return false;
+  if (isProtected(tab, settings)) return false;
+  if (typeof tab.lastAccessed !== 'number') return false;
+  return now - tab.lastAccessed >= thresholdMs;
+}
+
+async function sweepInactive(settings, now) {
+  // Discard-tracking records are irrelevant in this mode.
+  await setState({});
+  if (!settings.enabled) return;
+
+  const thresholdMs = settings.hours * 60 * 60 * 1000;
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) {
+    if (!isInactiveCandidate(tab, settings, now, thresholdMs)) continue;
+
+    // Re-verify right before closing so a tab the user just switched to
+    // (or pinned) is never closed.
+    const fresh = await tabExists(tab.id);
+    if (!fresh || !isInactiveCandidate(fresh, settings, Date.now(), thresholdMs)) {
+      continue;
+    }
+
+    try {
+      await chrome.tabs.remove(tab.id); // no confirmation prompt
+    } catch (err) {
+      console.warn('[auto-close] failed to close tab', tab.id, err);
+    }
+  }
+}
+
 /**
  * Reconcile our records with the real set of discarded tabs, then close the
  * ones that have been discarded for longer than the threshold.
@@ -68,6 +126,12 @@ function sweep() {
   return enqueue(async () => {
     const now = Date.now();
     const settings = await getSettings();
+
+    if (settings.mode === 'inactive') {
+      await sweepInactive(settings, now);
+      return;
+    }
+
     const previous = await getState();
 
     // Reconcile: the source of truth is the set of currently discarded tabs.
@@ -83,7 +147,7 @@ function sweep() {
       const thresholdMs = settings.hours * 60 * 60 * 1000;
       for (const tab of discardedTabs) {
         if (now - next[tab.id] < thresholdMs) continue;
-        if (settings.skipPinned && tab.pinned) continue;
+        if (isProtected(tab, settings)) continue;
 
         // Re-verify right before closing so a tab the user just
         // reactivated (or pinned) is never closed.
@@ -92,7 +156,7 @@ function sweep() {
           delete next[tab.id];
           continue;
         }
-        if (settings.skipPinned && fresh.pinned) continue;
+        if (isProtected(fresh, settings)) continue;
 
         try {
           await chrome.tabs.remove(tab.id); // no confirmation prompt

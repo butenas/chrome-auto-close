@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Auto Close Suspended Tabs - Options</title>
+  <title>Auto Close Tabs - Options</title>
   <style>
     :root {
       --blue: #3b9cff;
@@ -166,22 +166,12 @@
       box-shadow: 0 0 0 4px var(--focus);
     }
 
-    /* Number input with unit */
-    .hours {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    select {
       flex: none;
-      color: var(--muted);
-    }
-
-    .hours input {
-      width: 84px;
       padding: 8px 10px;
       font: inherit;
       font-weight: 600;
       color: var(--text);
-      text-align: right;
       background: var(--bg);
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -189,19 +179,21 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .hours input:focus {
+    select:focus {
       border-color: var(--purple);
       box-shadow: 0 0 0 4px var(--focus);
     }
 
-    /* Remove number spinners for a cleaner look */
-    .hours input::-webkit-inner-spin-button,
-    .hours input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
+    .notice {
       margin: 0;
+      padding: 14px 24px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    .hours input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    .notice strong { color: var(--text); }
 
     footer {
       display: flex;
@@ -230,10 +222,17 @@
     <header class="brand">
       <img src="icons/icon48.png" alt="">
       <div>
-        <h1>Auto Close Suspended Tabs</h1>
+        <h1>Auto Close Tabs</h1>
         <p>Close the tabs you forgot about.</p>
       </div>
     </header>
+
+    <p class="notice">
+      <strong>Tabs are closed without asking you first, and a close cannot be
+      undone.</strong> The extension asks Chrome for no extra permissions to do
+      this. A closed tab can be reopened with Cmd+Shift+T (Ctrl+Shift+T on
+      Windows and Linux) or from History, but unsaved form data is lost.
+    </p>
 
     <section class="setting">
       <div>
@@ -248,19 +247,27 @@
 
     <section class="setting">
       <div>
-        <div class="name">Close after</div>
-        <div class="desc">Suspended tabs are closed after this long. Closing is permanent.</div>
+        <div class="name">Close</div>
+        <div class="desc" id="modeDesc"></div>
       </div>
-      <div class="hours">
-        <input type="number" id="hours" min="0.01" step="any" value="24">
-        <span>hours</span>
-      </div>
+      <select id="mode">
+        <option value="inactive">Inactive tabs (like Arc)</option>
+        <option value="suspended">Suspended tabs only</option>
+      </select>
     </section>
 
     <section class="setting">
       <div>
-        <div class="name">Never close pinned tabs</div>
-        <div class="desc">Pinned tabs are always kept, even when suspended.</div>
+        <div class="name">Close after</div>
+        <div class="desc" id="hoursDesc"></div>
+      </div>
+      <select id="hours"></select>
+    </section>
+
+    <section class="setting">
+      <div>
+        <div class="name">Never close pinned tabs, tabs in groups</div>
+        <div class="desc">Pinned tabs and tabs in a group are kept, even when suspended.</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="skipPinned">

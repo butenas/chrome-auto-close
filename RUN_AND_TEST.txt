@@ -1,11 +1,18 @@
-AUTO CLOSE SUSPENDED TABS - HOW TO RUN AND TEST
-=================================================
+AUTO CLOSE TABS - HOW TO RUN AND TEST
+=====================================
 
 WHAT THIS IS
 ------------
-A Chrome extension. Chrome "suspends" (discards) background tabs to save
-memory. This extension closes those suspended tabs automatically after a set
-amount of time (default 24 hours). Tabs are closed without confirmation.
+A Chrome extension (Chrome 121 or newer) that closes tabs automatically after
+a set amount of time (default 24 hours). Tabs are closed without asking first,
+and a close cannot be undone by the extension. It asks Chrome for no extra
+permissions to do this.
+
+Two modes:
+- Inactive tabs (default, like Arc): closes any tab you have not looked at for
+  the set time, whether or not Chrome has suspended it.
+- Suspended tabs only: closes tabs Chrome has suspended (discarded), once they
+  have stayed suspended for the set time.
 
 
 PART 1: INSTALL THE EXTENSION (LOAD UNPACKED)
@@ -14,7 +21,7 @@ PART 1: INSTALL THE EXTENSION (LOAD UNPACKED)
 2. Turn on "Developer mode" (toggle in the top-right corner).
 3. Click "Load unpacked".
 4. Select this folder:  /Users/ignas.butenas/code/chrome-auto-close
-5. The extension "Auto Close Suspended Tabs" appears in the list.
+5. The extension "Auto Close Tabs" appears in the list.
 
 After any code change:
 - Go to chrome://extensions and click the reload icon on the extension card.
@@ -28,73 +35,112 @@ To open the settings:
 PART 2: SETTINGS
 ----------------
 - Enable automatic closing   on by default. Turn off to pause closing.
-- Close tabs suspended for   hours before closing. Default 24.
-                              Decimals are allowed. 0.01 hours = 36 seconds.
-- Never close pinned tabs    on by default.
+- Close                      "Inactive tabs (like Arc)" (default) or
+                             "Suspended tabs only".
+- Close after                1, 2, 4, 8, 12, 24, 36 or 48 hours. Default 24.
+                             Short test values are set from the service
+                             worker console (see Part 3).
+- Never close pinned tabs,
+  tabs in groups            on by default. Keeps pinned tabs and tabs that
+                            belong to a tab group.
 
 Changes save automatically when you change a field.
 
 
-PART 3: TEST IT (QUICK, ABOUT 2 MINUTES)
-----------------------------------------
-Do not test with 24 hours. Use a short threshold first.
+PART 3: TEST INACTIVE MODE (ABOUT 6 MINUTES)
+--------------------------------------------
+Do not test with 24 hours. The dropdown only offers whole hours, so set a short
+test value from the service worker console:
 
-1. Open the extension options and set "hours" to 0.01.
-2. Open 4 or 5 regular tabs (for example example.com, wikipedia.org, a news
-   site). Do not pin them yet.
-3. Make sure the tab you want to discard is NOT the active tab. Click on a
-   different tab first.
-4. Open a new tab and go to:  chrome://discards
-5. Find one of your test tabs in the list and click "Urgent discard" next to it.
-   The tab is now suspended (discarded).
-6. Wait at least 36 seconds.
-7. Trigger a sweep right away by changing a setting in the options page, for
-   example toggling "Never close pinned tabs" off and on again. The extension
+   a. Go to chrome://extensions, find "Auto Close Tabs" and click
+      "service worker" to open its console.
+   b. Run:  chrome.storage.sync.set({ hours: 0.02 })
+      (0.02 hours = 72 seconds. Use 0.01 for 36 seconds.)
+   c. Reopen the options page. "Close after" now shows "0.02 hours (custom)".
+   When testing is done, pick a value from the dropdown to restore it.
+
+1. Open the extension options and set "Close" to "Inactive tabs (like Arc)".
+   Set the test value as above (0.02).
+2. Open 3 or 4 regular tabs (for example example.com, wikipedia.org). Then
+   click on a different tab so they are in the background.
+3. Do not switch back to them. Wait at least 72 seconds.
+4. Trigger a sweep right away by changing a setting in the options page, for
+   example toggling "Never close pinned tabs, tabs in groups" off and on again. The extension
    runs a check whenever a setting changes.
    If you do not change a setting, the periodic check runs every 5 minutes,
-   so closing can take up to 5 minutes.
-8. The discarded test tab should close. Its tab is gone from the tab bar.
+   so closing can take up to about 5 minutes (wait about 6 to be safe).
+5. The background test tabs should close, even though they were never
+   suspended. The tab you are looking at must stay open.
+
+Safety checks for inactive mode:
+A) Active tab survives: the tab you are currently viewing is never closed,
+   even if it was opened long ago.
+B) Visited tab survives: click a test tab before the threshold passes. Its
+   timer restarts, so it must NOT close until it has been unused for the full
+   time again.
+C) Pinned tab survives: pin a tab, leave it in the background past the
+   threshold and trigger a sweep. It must NOT close while "Never close pinned
+   tabs, tabs in groups" is on. Turn that setting off, trigger a sweep, and it
+   should close.
+D) Audible tab survives: a background tab that is playing audio is kept.
+E) Grouped tab survives: right-click a background tab > "Add tab to new
+   group". Leave it unused past the threshold and trigger a sweep. With the
+   setting on, it must NOT close, even if it is suspended. Turn the setting
+   off, trigger a sweep, and it should close. Turn the setting back on
+   afterward.
 
 
-PART 4: CHECK THE SAFETY RULES
-------------------------------
-Run these checks in the same session as Part 3.
+PART 4: TEST SUSPENDED MODE (ABOUT 2 MINUTES)
+---------------------------------------------
+1. Set "Close" to "Suspended tabs only". Set the test value to 0.01 from the
+   service worker console, as in Part 3.
+2. Open 4 or 5 regular tabs. Click a different tab so the test tabs are not
+   active.
+3. Open a new tab and go to:  chrome://discards
+4. Find one of your test tabs in the list and click "Urgent discard" next to
+   it. The tab is now suspended (discarded).
+5. Wait at least 36 seconds, then trigger a sweep (change a setting).
+6. The discarded test tab should close. Tabs that were not discarded stay
+   open, no matter how long they have been inactive.
 
-A) Reactivated tab survives
-   - Discard a tab (Part 3, steps 3-5).
-   - Click that tab to bring it back before the threshold passes.
-   - It is no longer discarded, so it must NOT close.
-
-B) Pinned tab survives
-   - Pin a tab (right-click the tab > Pin).
-   - Discard it in chrome://discards.
-   - Wait past the threshold and trigger a sweep (Part 3, step 7).
-   - It must NOT close while "Never close pinned tabs" is on.
-   - Turn that setting off, trigger a sweep, and it should close.
-
-C) Disabled extension does nothing
-   - Turn off "Enable automatic closing".
-   - Discard a tab and wait past the threshold.
-   - It must NOT close. Turn the setting back on afterward.
+Safety checks for suspended mode:
+A) Reactivated tab survives: discard a tab, then click it before the threshold
+   passes. It is no longer discarded, so it must NOT close.
+B) Pinned or grouped tab survives: same as inactive mode checks C and E, but
+   discard the tab in chrome://discards.
 
 
-PART 5: RESTORE NORMAL SETTINGS
+PART 5: DISABLED EXTENSION DOES NOTHING
+---------------------------------------
+- Turn off "Enable automatic closing".
+- Leave a tab unused past the threshold (or discard one in suspended mode).
+- It must NOT close. Turn the setting back on afterward.
+
+
+PART 6: RESTORE NORMAL SETTINGS
 -------------------------------
 When testing is done:
-- Set "hours" back to 24.
+- Set "Close after" back to 24.
+- Set "Close" to the mode you want to keep using.
 - Turn "Enable automatic closing" on if it is off.
-- Turn "Never close pinned tabs" on if you want the default behavior.
+- Turn "Never close pinned tabs, tabs in groups" on if you want the default
+  behavior.
 
 
-PART 6: TROUBLESHOOTING
+PART 7: TROUBLESHOOTING
 -----------------------
-Tab did not close:
+Tab did not close (inactive mode):
+- Is it the active tab in a window, pinned or in a group (with "Never close
+  pinned tabs, tabs in groups" on), or playing audio? Those are kept.
+- Did you click on it recently? Visiting a tab restarts its timer.
+- Did you wait at least the threshold time (72 seconds for 0.02)?
+- Trigger a sweep by changing a setting, or wait up to 5 minutes.
+- Is "Enable automatic closing" on? Is Chrome 121 or newer?
+
+Tab did not close (suspended mode):
 - Was the tab still discarded? Check chrome://discards. Clicking a tab wakes
   it up, which cancels the timer.
 - Did you wait at least the threshold time (36 seconds for 0.01)?
-- Trigger a sweep by changing a setting, or wait up to 5 minutes.
-- Is the tab pinned while "Never close pinned tabs" is on?
-- Is "Enable automatic closing" on?
 
 Extension errors:
 - Go to chrome://extensions, find the extension, and click "Errors" (if shown).
@@ -110,5 +156,6 @@ NOTES
 - Closing is not instant. It happens at the next sweep, which runs every
   5 minutes and whenever a setting changes.
 - Closing is permanent. There is no undo and no confirmation prompt.
-- Timer records are cleared when Chrome restarts, because tab IDs change
-  between sessions. Restored discarded tabs start their timer again.
+- Suspended mode only: timer records are cleared when Chrome restarts,
+  because tab IDs change between sessions. Restored discarded tabs start their
+  timer again. Inactive mode relies on Chrome's own last-active time.
