@@ -14,6 +14,21 @@ const ALARM_NAME = 'sweep';
 const SWEEP_PERIOD_MINUTES = 5;
 const STATE_KEY = 'discardedAt'; // { [tabId]: timestampMs } in storage.local
 
+// After startup or an update, Chrome may still be restoring tabs, and their
+// pinned and group state may not be complete yet. Don't close anything until
+// this time has passed.
+const GRACE_KEY = 'graceUntil';
+const STARTUP_GRACE_MS = 5 * 60 * 1000;
+
+async function startGrace() {
+  await chrome.storage.local.set({ [GRACE_KEY]: Date.now() + STARTUP_GRACE_MS });
+}
+
+async function inGrace(now) {
+  const stored = await chrome.storage.local.get({ [GRACE_KEY]: 0 });
+  return now < stored[GRACE_KEY];
+}
+
 const DEFAULT_SETTINGS = {
   enabled: true,
   hours: 24,
@@ -111,6 +126,13 @@ async function sweepInactive(settings, now) {
     }
 
     try {
+      console.log('[auto-close] closing inactive tab', tab.id, {
+        idleMinutes: Math.round((Date.now() - fresh.lastAccessed) / 60000),
+        pinned: fresh.pinned,
+        groupId: fresh.groupId,
+        audible: fresh.audible,
+        active: fresh.active,
+      });
       await chrome.tabs.remove(tab.id); // no confirmation prompt
     } catch (err) {
       console.warn('[auto-close] failed to close tab', tab.id, err);
@@ -126,6 +148,11 @@ function sweep() {
   return enqueue(async () => {
     const now = Date.now();
     const settings = await getSettings();
+
+    if (await inGrace(now)) {
+      console.log('[auto-close] startup grace period, not closing yet');
+      return;
+    }
 
     if (settings.mode === 'inactive') {
       await sweepInactive(settings, now);
@@ -159,6 +186,11 @@ function sweep() {
         if (isProtected(fresh, settings)) continue;
 
         try {
+          console.log('[auto-close] closing suspended tab', tab.id, {
+            pinned: fresh.pinned,
+            groupId: fresh.groupId,
+            discarded: fresh.discarded,
+          });
           await chrome.tabs.remove(tab.id); // no confirmation prompt
           delete next[tab.id];
         } catch (err) {
@@ -246,6 +278,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   if (Object.keys(missing).length) await chrome.storage.sync.set(missing);
 
   await ensureAlarm();
+  await startGrace();
   // Start the timer for tabs that are already discarded.
   await sweep();
 });
@@ -253,6 +286,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onStartup.addListener(async () => {
   // Tab IDs are not stable across browser restarts, so old records are
   // meaningless. Start fresh; restored discarded tabs get a new timer.
+  await startGrace();
   await enqueue(() => setState({}));
   await ensureAlarm();
   await sweep();

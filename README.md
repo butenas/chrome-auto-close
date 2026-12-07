@@ -58,6 +58,9 @@ and Linux) or from Chrome's History, but unsaved form data is lost.
   timer when first seen.
 - A check runs every 5 minutes and whenever a setting changes, so a tab can
   close up to about 5 minutes after the threshold.
+- After Chrome starts or the extension is updated, nothing is closed for
+  5 minutes. This gives Chrome time to finish restoring tabs, including their
+  pinned and group state.
 
 ## Testing
 

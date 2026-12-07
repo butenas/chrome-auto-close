@@ -156,6 +156,11 @@ NOTES
 - Closing is not instant. It happens at the next sweep, which runs every
   5 minutes and whenever a setting changes.
 - Closing is permanent. There is no undo and no confirmation prompt.
+- After Chrome starts or the extension is updated, nothing is closed for
+  5 minutes (startup grace period). Wait that long before running a test.
+- Closes are logged in the service worker console as "[auto-close] closing ...",
+  with the tab's pinned, group and idle status. The log is only kept while the
+  console is open, so keep it open while testing.
 - Suspended mode only: timer records are cleared when Chrome restarts,
   because tab IDs change between sessions. Restored discarded tabs start their
   timer again. Inactive mode relies on Chrome's own last-active time.
